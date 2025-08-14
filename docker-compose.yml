@@ -1,0 +1,89 @@
+version: '3.8'
+
+services:
+  # Nexus Repository Manager
+  nexus:
+    image: sonatype/nexus3:3.54.0
+    container_name: nexus-repository
+    ports:
+      - "8081:8081"
+    environment:
+      - NEXUS_SECURITY_RANDOMPASSWORD=false
+    volumes:
+      - nexus-data:/nexus-data
+    networks:
+      - nexus-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/service/rest/v1/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Nexus IQ Server
+  nexus-iq:
+    image: sonatype/nexus-iq-server:1.178.0
+    container_name: nexus-iq-server
+    ports:
+      - "8070:8070"
+      - "8071:8071"
+    environment:
+      - SONATYPE_WORK=/sonatype-work
+      - IQ_SERVER_APPLICATION_PORT=8070
+      - IQ_SERVER_ADMIN_PORT=8071
+    volumes:
+      - nexus-iq-data:/sonatype-work
+    networks:
+      - nexus-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8070/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Jenkins
+  jenkins:
+    image: jenkins/jenkins:lts-jdk17
+    container_name: jenkins-server
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    environment:
+      - JENKINS_OPTS=--httpPort=8080
+    volumes:
+      - jenkins-data:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./settings.xml:/var/jenkins_home/.m2/settings.xml
+    networks:
+      - nexus-network
+    depends_on:
+      - nexus
+      - nexus-iq
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/login"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Application (optional - for testing)
+  app:
+    build: .
+    container_name: nexus-pipeline-demo-app
+    ports:
+      - "8082:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+    networks:
+      - nexus-network
+    depends_on:
+      - nexus
+    profiles:
+      - app
+
+volumes:
+  nexus-data:
+  nexus-iq-data:
+  jenkins-data:
+
+networks:
+  nexus-network:
+    driver: bridge
