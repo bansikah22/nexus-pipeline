@@ -76,8 +76,8 @@ start_infrastructure() {
     # Stop any existing containers
     docker-compose down 2>/dev/null || true
     
-    # Start services
-    docker-compose up -d
+    # Start services (including application)
+    docker-compose --profile app up -d
     
     print_success "Infrastructure services started"
     print_status "Waiting for services to be ready..."

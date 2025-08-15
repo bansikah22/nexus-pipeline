@@ -34,8 +34,11 @@ Developer → Git Repository → Jenkins CI → Nexus IQ → Nexus Repository �
 ### 1. Start the Infrastructure
 
 ```bash
-# Start Nexus Repository Manager, Nexus IQ, and Jenkins
-docker-compose up -d
+# Option 1: Use the setup script (recommended)
+./setup.sh
+
+# Option 2: Manual start
+docker-compose --profile app up -d
 
 # Wait for services to be ready (check with docker-compose ps)
 ```
@@ -43,7 +46,7 @@ docker-compose up -d
 ### 2. Access the Services
 
 - **Jenkins**: http://localhost:8080
-  - Initial admin password: Check `docker-compose logs jenkins`
+  - Initial admin password: Run `docker-compose exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword`
 - **Nexus Repository**: http://localhost:8081
   - Default credentials: admin/admin123
 - **Nexus IQ**: http://localhost:8070
@@ -92,7 +95,7 @@ curl http://localhost:8082/api/info
 2. **Configure Tools**:
    - Go to "Manage Jenkins" → "Global Tool Configuration"
    - Add Maven installation (Maven-3.9.5)
-   - Add JDK installation (JDK-17)
+   - Add JDK installation (JDK-21)
 
 3. **Create Credentials**:
    - Go to "Manage Jenkins" → "Manage Credentials"
@@ -204,11 +207,23 @@ curl http://localhost:8080/login                   # Jenkins
 7. **Publish**: Store in Nexus Repository
 8. **Deploy**: Deploy to target environment
 
-## 📈 Architecture Diagram
+## 📈 Architecture Overview
 
-View the complete architecture diagram by opening `architecture.puml` in a PlantUML viewer or online at:
-- http://www.plantuml.com/plantuml/uml/
-- Copy the content of `architecture.puml` and paste it
+The Nexus Pipeline Demo follows a modern CI/CD architecture:
+
+```
+Developer → Git Repository → Jenkins CI → Nexus IQ → Nexus Repository → Deployment
+```
+
+### Pipeline Stages
+
+1. **Checkout**: Code retrieval from Git
+2. **Build**: Maven compilation and packaging
+3. **Test**: Unit test execution
+4. **Scan**: Security and license scanning (Nexus IQ)
+5. **Package**: Create deployable artifacts
+6. **Publish**: Store in Nexus Repository
+7. **Deploy**: Deploy to target environment
 
 ## 📚 Documentation
 
